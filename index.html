@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Route One - Invisible Bleed Diagnosis</title>
+    
+    <!-- THE BLEEDING FAVICON -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23e25b50'><path d='M12 2C12 2 5 10 5 15C5 18.866 8.13401 22 12 22C15.866 22 19 18.866 19 15C19 10 12 2 12 2Z'/></svg>">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f7f6f2;
+            --text-main: #1a1a1a;
+            --red-border: #e25b50;
+            --red-bg: #fdf2f1;
+            --blue-main: #3972eb;
+            --green-border: #2f9e44;
+            --green-bg: #f1f9f3;
+            --yellow-main: #f5b041;
+        }
+
+        /* CUSTOM CLINICAL CURSOR */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#d1d1d1 1px, transparent 1px);
+            background-size: 30px 30px;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px 20px;
+            overflow-x: hidden;
+            cursor: url('data:image/svg+xml;utf8,<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="%23e25b50" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="%23e25b50"/></svg>') 12 12, auto;
+        }
+
+        /* ANIMATIONS */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes drawLine {
+            to { stroke-dashoffset: 0; }
+        }
+
+        @keyframes pulseAlert {
+            0% { box-shadow: 0 0 0 0 rgba(226, 91, 80, 0.5); }
+            70% { box-shadow: 0 0 0 10px rgba(226, 91, 80, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(226, 91, 80, 0); }
+        }
+
+        @keyframes floatEffect {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes focusPulse {
+            0%, 100% { box-shadow: 0 10px 25px rgba(245, 176, 65, 0.3); }
+            50% { box-shadow: 0 15px 35px rgba(245, 176, 65, 0.6); }
+        }
+
+        .mindmap {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 1400px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .center-node {
+            background: var(--blue-main);
+            color: #fff;
+            padding: 20px 40px;
+            border-radius: 12px;
+            text-align: center;
+            z-index: 10;
+            box-shadow: 0 10px 30px rgba(57, 114, 235, 0.3);
+            width: 300px;
+            animation: slideUp 0.8s ease-out forwards, floatEffect 4s ease-in-out infinite;
+        }
+
+        .center-node h2 { margin: 0 0 5px 0; font-size: 1.8rem; font-weight: 800; letter-spacing: 1px; }
+        .center-node p { margin: 0; font-size: 0.9rem; opacity: 0.9; }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            width: 380px;
+            z-index: 10;
+        }
+
+        .node {
+            padding: 20px;
+            border-radius: 10px;
+            background: #fff;
+            font-size: 1rem;
+            line-height: 1.5;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            opacity: 0;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Staggering Node Animations */
+        .column:first-child .node:nth-child(1) { animation-delay: 0.2s; }
+        .column:first-child .node:nth-child(2) { animation-delay: 0.4s; }
+        .column:first-child .node:nth-child(3) { animation-delay: 0.6s; }
+        
+        .column:last-child .node:nth-child(1) { animation-delay: 0.8s; }
+        .column:last-child .node:nth-child(2) { animation-delay: 1.0s; }
+        .column:last-child .node:nth-child(3) { animation-delay: 1.2s; }
+
+        .node-left { border: 2px solid var(--red-border); background: var(--red-bg); }
+        .node-right { border: 2px solid var(--green-border); background: var(--green-bg); }
+        
+        .tag {
+            position: absolute;
+            bottom: -12px;
+            right: 15px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: #fff;
+            background: var(--red-border);
+            animation: pulseAlert 2s infinite;
+        }
+
+        .blur-node {
+            filter: blur(6px);
+            opacity: 0.7;
+            user-select: none;
+            pointer-events: none;
+            transition: filter 0.3s ease;
+        }
+        
+        .blur-node:hover { filter: blur(2px); } /* Tease them slightly if they hover */
+
+        .focus-node {
+            background: var(--yellow-main);
+            border: 2px solid #d4932b;
+            transform: scale(1.05);
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards, focusPulse 3s infinite;
+            animation-delay: 1.0s; /* Starts pulsing after slide up */
+        }
+
+        .focus-node::before {
+            content: 'YOUR DIAGNOSIS 🎯';
+            position: absolute;
+            top: -15px;
+            left: 15px;
+            background: #1a1a1a;
+            color: #fff;
+            padding: 4px 10px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        /* SVG Lines */
+        svg.lines {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        path {
+            fill: none;
+            stroke-width: 3;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            stroke-linecap: round;
+            animation: drawLine 2s ease-in-out forwards;
+        }
+        
+        /* Stagger Line Drawing */
+        .stroke-red:nth-child(1) { animation-delay: 0.2s; stroke: rgba(226, 91, 80, 0.6); }
+        .stroke-red:nth-child(2) { animation-delay: 0.4s; stroke: rgba(226, 91, 80, 0.6); }
+        .stroke-red:nth-child(3) { animation-delay: 0.6s; stroke: rgba(226, 91, 80, 0.6); }
+        
+        .stroke-green:nth-child(4) { animation-delay: 0.8s; stroke: rgba(47, 158, 68, 0.6); }
+        .stroke-green:nth-child(5) { animation-delay: 1.0s; stroke: rgba(47, 158, 68, 0.6); }
+        .stroke-green:nth-child(6) { animation-delay: 1.2s; stroke: rgba(47, 158, 68, 0.6); }
+
+        .tragedy-note {
+            position: absolute;
+            bottom: -90px;
+            text-align: center;
+            width: 100%;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #b33939;
+            letter-spacing: 0.5px;
+            opacity: 0;
+            animation: slideUp 1s ease forwards;
+            animation-delay: 1.5s;
+        }
+        
+        .signature {
+            font-size: 0.9rem;
+            color: var(--text-main);
+            font-weight: 500;
+            margin-top: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .email-link {
+            color: var(--blue-main);
+            text-decoration: none;
+            font-weight: 700;
+            margin-top: 4px;
+            font-size: 0.85rem;
+            padding: 4px 12px;
+            background: rgba(57, 114, 235, 0.1);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .email-link:hover {
+            background: var(--blue-main);
+            color: #fff;
+        }
+
+        /* MOBILE RESPONSIVENESS */
+        @media (max-width: 1024px) {
+            body { padding: 40px 20px 140px 20px; align-items: flex-start; }
+            .mindmap { flex-direction: column; gap: 40px; }
+            .column { width: 100%; max-width: 400px; }
+            svg.lines { display: none; } /* Hide complex paths on mobile stack */
+            .center-node { order: -1; width: 100%; max-width: 400px; margin-bottom: 10px; animation: slideUp 0.6s forwards; }
+            .tragedy-note { position: relative; bottom: 0; margin-top: 30px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="mindmap" id="map">
+        <!-- SVG Lines that draw themselves -->
+        <svg class="lines">
+            <!-- Left Lines -->
+            <path d="M 380 120 Q 550 120, 550 300" class="stroke-red"/>
+            <path d="M 380 300 L 550 300" class="stroke-red"/>
+            <path d="M 380 480 Q 550 480, 550 300" class="stroke-red"/>
+            
+            <!-- Right Lines -->
+            <path d="M 850 300 Q 850 120, 1020 120" class="stroke-green"/>
+            <path d="M 850 300 L 1020 300" class="stroke-green"/>
+            <path d="M 850 300 Q 850 480, 1020 480" class="stroke-green"/>
+        </svg>
+
+        <!-- LEFT: THE BLEED -->
+        <div class="column">
+            <div class="node node-left blur-node">
+                <strong>Hero Section:</strong> "Your finances should tell you what's working..."
+            </div>
+            
+            <div class="node node-left" style="z-index: 20;">
+                <strong>Current Copy:</strong><br>
+                "Financial Reporting: P&L, cash flow, and balance sheet <i>you can actually read and act on</i> — not just a spreadsheet dump."
+                <div class="tag">Cognitive Friction</div>
+            </div>
+
+            <div class="node node-left blur-node">
+                <strong>Results Section:</strong> "A VFX company was growing revenue but losing margin..."
+            </div>
+        </div>
+
+        <!-- CENTER: BRAND -->
+        <div class="center-node">
+            <h2>ROUTE ONE</h2>
+            <p>$300M+ Exits | Fractional CFO</p>
+        </div>
+
+        <!-- RIGHT: THE UPPER HAND -->
+        <div class="column">
+            <div class="node node-right blur-node">
+                [LOCKED] Hero Re-engineering Protocol...
+            </div>
+
+            <div class="node focus-node" style="z-index: 20;">
+                <strong>The Psychological Fix:</strong><br>
+                Humans avoid reading. Period. Stop asking $50M CEOs to do mental homework before hiring you.<br><br>
+                <strong>Shift to Instant Outcome:</strong><br>
+                "You don't read our P&Ls. You just receive the outcome. Your financial health, visually mapped, placed right in your hands."
+            </div>
+
+            <div class="node node-right blur-node">
+                [LOCKED] Weaponizing the $175M Proof...
+            </div>
+        </div>
+
+        <!-- FOOTER / CONTACT -->
+        <div class="tragedy-note">
+            "You are treating a scaling business owner like a machine. It is a tragedy."
+            <div class="signature">
+                Diagnosis by: Dr. Muhammad Arqam Sultan
+                <a href="mailto:drmuhammadarqams@gmail.com" class="email-link">drmuhammadarqams@gmail.com</a>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
